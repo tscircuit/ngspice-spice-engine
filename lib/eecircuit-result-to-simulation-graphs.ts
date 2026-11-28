@@ -121,64 +121,59 @@ export const eecircuitResultToSimulationGraphs = (
   const currentProbeMetadataBySpiceVector =
     extractCurrentProbeMetadata(spiceString)
 
-  if (!requestedPlotByNormalizedSpiceVector) {
-    return [
-      ...voltageOutputs.map((voltageOutput) => {
-        const probeMetadata = voltageProbeMetadataBySpiceVector.get(
-          normalizeSpiceVector(voltageOutput.name),
-        )
-        const voltageGraph: VoltageGraph = {
-          graphType: "voltage" as const,
-          analysisType: "transient",
-          netName: probeMetadata?.name ?? getNetName(voltageOutput.name),
-          time: timeSeconds,
-          voltage: voltageOutput.values,
-          probeMetadata,
-        }
-
-        return voltageGraph
-      }),
-      ...currentOutputs.map((currentOutput) => {
-        const probeMetadata = currentProbeMetadataBySpiceVector.get(
-          normalizeSpiceVector(currentOutput.name),
-        )
-        const currentGraph: CurrentGraph = {
-          graphType: "current" as const,
-          analysisType: "transient",
-          currentName:
-            probeMetadata?.name ?? getCurrentName(currentOutput.name),
-          time: timeSeconds,
-          current: currentOutput.values,
-          probeMetadata,
-        }
-
-        return currentGraph
-      }),
-    ]
-  }
-
   const graphs: Array<VoltageGraph | CurrentGraph> = []
-  for (const [
-    normalizedSpiceVector,
-    originalSpiceVector,
-  ] of requestedPlotByNormalizedSpiceVector) {
-    const graph =
-      createVoltageGraphFromRequestedPlot({
-        normalizedSpiceVector,
-        originalSpiceVector,
-        timeSeconds,
-        voltageSamplesBySpiceVector,
-        voltageProbeMetadataBySpiceVector,
-      }) ??
-      createCurrentGraphFromRequestedPlot({
-        normalizedSpiceVector,
-        originalSpiceVector,
-        timeSeconds,
-        currentSamplesBySpiceVector,
-        currentProbeMetadataBySpiceVector,
-      })
 
-    if (graph) graphs.push(graph)
+  if (!requestedPlotByNormalizedSpiceVector) {
+    for (const voltageOutput of voltageOutputs) {
+      const probeMetadata = voltageProbeMetadataBySpiceVector.get(
+        normalizeSpiceVector(voltageOutput.name),
+      )
+      graphs.push({
+        graphType: "voltage",
+        analysisType: "transient",
+        netName: probeMetadata?.name ?? getNetName(voltageOutput.name),
+        time: timeSeconds,
+        voltage: voltageOutput.values,
+        probeMetadata,
+      })
+    }
+
+    for (const currentOutput of currentOutputs) {
+      const probeMetadata = currentProbeMetadataBySpiceVector.get(
+        normalizeSpiceVector(currentOutput.name),
+      )
+      graphs.push({
+        graphType: "current",
+        analysisType: "transient",
+        currentName: probeMetadata?.name ?? getCurrentName(currentOutput.name),
+        time: timeSeconds,
+        current: currentOutput.values,
+        probeMetadata,
+      })
+    }
+  } else {
+    for (const [
+      normalizedSpiceVector,
+      originalSpiceVector,
+    ] of requestedPlotByNormalizedSpiceVector) {
+      const graph =
+        createVoltageGraphFromRequestedPlot({
+          normalizedSpiceVector,
+          originalSpiceVector,
+          timeSeconds,
+          voltageSamplesBySpiceVector,
+          voltageProbeMetadataBySpiceVector,
+        }) ??
+        createCurrentGraphFromRequestedPlot({
+          normalizedSpiceVector,
+          originalSpiceVector,
+          timeSeconds,
+          currentSamplesBySpiceVector,
+          currentProbeMetadataBySpiceVector,
+        })
+
+      if (graph) graphs.push(graph)
+    }
   }
 
   if (
