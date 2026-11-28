@@ -18,11 +18,19 @@ export const normalizePspiceSwitchModels = (spiceString: string): string => {
   let normalizedSource = spiceString
 
   for (const model of getSwitchModels(netlist)) {
-    const ron = model.params.get("ron")?.getString()
-    const roff = model.params.get("roff")?.getString()
-    const von = model.params.get("von")?.getString()
-    const voff = model.params.get("voff")?.getString()
-    if (!ron || !roff || !von || !voff || !model.originalSource) continue
+    if (!model.originalSource) continue
+    const rawRon = model.params.get("ron")?.getString()
+    const rawRoff = model.params.get("roff")?.getString()
+    const rawVon = model.params.get("von")?.getString()
+    const rawVoff = model.params.get("voff")?.getString()
+
+    const ron = rawRon ?? "1"
+    const roff = rawRoff ?? "1MEG"
+    const von = rawVon ?? "1"
+    const voff = rawVoff ?? "0"
+    const hasAllExplicitEndpoints = Boolean(
+      rawRon && rawRoff && rawVon && rawVoff,
+    )
 
     const ronTokens = tokenizeSpice(ron).tokens
     const roffTokens = tokenizeSpice(roff).tokens
@@ -37,6 +45,15 @@ export const normalizePspiceSwitchModels = (spiceString: string): string => {
       roffToken.value !== null &&
       ronToken.value <= roffToken.value
     ) {
+      if (!hasAllExplicitEndpoints) {
+        if (!rawRon) model.params.set("ron", ron)
+        if (!rawRoff) model.params.set("roff", roff)
+        if (!rawVon) model.params.set("von", von)
+        if (!rawVoff) model.params.set("voff", voff)
+        normalizedSource = normalizedSource.replace(model.originalSource, () =>
+          model.toSource({ format: "pretty" }),
+        )
+      }
       continue
     }
 
