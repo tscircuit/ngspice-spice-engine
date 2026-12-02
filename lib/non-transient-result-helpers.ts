@@ -107,18 +107,29 @@ export const getRealVoltageSamples = ({
     return undefined
   }
 
+  const positiveNode = differentialVoltageMatch[1].trim()
+  const negativeNode = differentialVoltageMatch[2].trim()
+  if (!positiveNode || !negativeNode) return undefined
+
   const positiveVoltageSamples = voltageSamplesBySpiceVector.get(
-    normalizeSpiceVector(`v(${differentialVoltageMatch[1]})`),
+    normalizeSpiceVector(`v(${positiveNode})`),
   )
   const negativeVoltageSamples = voltageSamplesBySpiceVector.get(
-    normalizeSpiceVector(`v(${differentialVoltageMatch[2]})`),
+    normalizeSpiceVector(`v(${negativeNode})`),
   )
-  if (!positiveVoltageSamples || !negativeVoltageSamples) return undefined
-
-  return positiveVoltageSamples.map(
-    (positiveVoltage, sampleIndex) =>
-      positiveVoltage - (negativeVoltageSamples[sampleIndex] ?? 0),
-  )
+  if (positiveVoltageSamples && negativeVoltageSamples) {
+    return positiveVoltageSamples.map(
+      (positiveVoltage, sampleIndex) =>
+        positiveVoltage - (negativeVoltageSamples[sampleIndex] ?? 0),
+    )
+  }
+  if (positiveVoltageSamples && negativeNode === "0") {
+    return positiveVoltageSamples.map((sample) => (sample === 0 ? 0 : sample))
+  }
+  if (negativeVoltageSamples && positiveNode === "0") {
+    return negativeVoltageSamples.map((sample) => (sample === 0 ? 0 : -sample))
+  }
+  return undefined
 }
 
 export const getComplexVoltageSamples = ({
@@ -142,19 +153,37 @@ export const getComplexVoltageSamples = ({
     return undefined
   }
 
+  const positiveNode = differentialVoltageMatch[1].trim()
+  const negativeNode = differentialVoltageMatch[2].trim()
+  if (!positiveNode || !negativeNode) return undefined
+
   const positiveVoltageSamples = voltageSamplesBySpiceVector.get(
-    normalizeSpiceVector(`v(${differentialVoltageMatch[1]})`),
+    normalizeSpiceVector(`v(${positiveNode})`),
   )
   const negativeVoltageSamples = voltageSamplesBySpiceVector.get(
-    normalizeSpiceVector(`v(${differentialVoltageMatch[2]})`),
+    normalizeSpiceVector(`v(${negativeNode})`),
   )
-  if (!positiveVoltageSamples || !negativeVoltageSamples) return undefined
-
-  return positiveVoltageSamples.map((positiveVoltage, sampleIndex) => ({
-    real:
-      positiveVoltage.real - (negativeVoltageSamples[sampleIndex]?.real ?? 0),
-    img: positiveVoltage.img - (negativeVoltageSamples[sampleIndex]?.img ?? 0),
-  }))
+  if (positiveVoltageSamples && negativeVoltageSamples) {
+    return positiveVoltageSamples.map((positiveVoltage, sampleIndex) => ({
+      real:
+        positiveVoltage.real - (negativeVoltageSamples[sampleIndex]?.real ?? 0),
+      img:
+        positiveVoltage.img - (negativeVoltageSamples[sampleIndex]?.img ?? 0),
+    }))
+  }
+  if (positiveVoltageSamples && negativeNode === "0") {
+    return positiveVoltageSamples.map(({ real, img }) => ({
+      real: real === 0 ? 0 : real,
+      img: img === 0 ? 0 : img,
+    }))
+  }
+  if (negativeVoltageSamples && positiveNode === "0") {
+    return negativeVoltageSamples.map(({ real, img }) => ({
+      real: real === 0 ? 0 : -real,
+      img: img === 0 ? 0 : -img,
+    }))
+  }
+  return undefined
 }
 
 export const toCircuitJsonComplexSamples = (complexSamples: ComplexNumber[]) =>
