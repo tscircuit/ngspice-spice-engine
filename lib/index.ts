@@ -17,6 +17,7 @@ const ensureSimulation = async (): Promise<Simulation> => {
 }
 
 let simulationPromise: Promise<Simulation> | null = null
+let simulationQueue: Promise<void> = Promise.resolve()
 
 const getSimulation = async (): Promise<Simulation> => {
   if (!simulationPromise) {
@@ -28,31 +29,41 @@ const getSimulation = async (): Promise<Simulation> => {
   return simulationPromise
 }
 
-const simulate = async (
-  spiceString: string,
-): Promise<{ simulationResultCircuitJson: CircuitJson }> => {
-  const simulation = await getSimulation()
-  const simulationSpiceString = rewritePspiceCompatibilitySyntax(spiceString)
-  simulation.setNetList(simulationSpiceString)
-
-  const result: ResultType | null = await simulation.runSim()
-
-  if (!result) {
-    return { simulationResultCircuitJson: [] }
-  }
-
-  const graphs = eecircuitResultToSimulationGraphs(
-    result,
-    simulationSpiceString,
+const enqueueSimulation = <T>(task: () => Promise<T>): Promise<T> => {
+  const run = simulationQueue.then(task, task)
+  simulationQueue = run.then(
+    () => undefined,
+    () => undefined,
   )
-
-  return {
-    simulationResultCircuitJson: simulationGraphsToCircuitJson(
-      graphs,
-      simulationSpiceString,
-    ) as CircuitJson,
-  }
+  return run
 }
+
+const simulate = (
+  spiceString: string,
+): Promise<{ simulationResultCircuitJson: CircuitJson }> =>
+  enqueueSimulation(async () => {
+    const simulation = await getSimulation()
+    const simulationSpiceString = rewritePspiceCompatibilitySyntax(spiceString)
+    simulation.setNetList(simulationSpiceString)
+
+    const result: ResultType | null = await simulation.runSim()
+
+    if (!result) {
+      return { simulationResultCircuitJson: [] }
+    }
+
+    const graphs = eecircuitResultToSimulationGraphs(
+      result,
+      simulationSpiceString,
+    )
+
+    return {
+      simulationResultCircuitJson: simulationGraphsToCircuitJson(
+        graphs,
+        simulationSpiceString,
+      ) as CircuitJson,
+    }
+  })
 
 export const createNgspiceSpiceEngine = async (): Promise<SpiceEngine> => {
   return {
