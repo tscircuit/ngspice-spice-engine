@@ -1,6 +1,7 @@
 import type { SpiceEngine } from "@tscircuit/props"
 import type { CircuitJson } from "circuit-json"
 import type { ResultType, Simulation } from "./eecircuit-engine-types"
+import { enqueueSimulation } from "./enqueue-simulation"
 import { importEecircuitEngine } from "./import-eecircuit-engine"
 import { parseTranParams } from "./parse-tran-params"
 import { rewritePspiceCompatibilitySyntax } from "./rewrite-pspice-compatibility-syntax"
@@ -17,7 +18,6 @@ const ensureSimulation = async (): Promise<Simulation> => {
 }
 
 let simulationPromise: Promise<Simulation> | null = null
-let simulationQueue: Promise<void> = Promise.resolve()
 
 const getSimulation = async (): Promise<Simulation> => {
   if (!simulationPromise) {
@@ -29,19 +29,10 @@ const getSimulation = async (): Promise<Simulation> => {
   return simulationPromise
 }
 
-const enqueueSimulation = <T>(task: () => Promise<T>): Promise<T> => {
-  const run = simulationQueue.then(task, task)
-  simulationQueue = run.then(
-    () => undefined,
-    () => undefined,
-  )
-  return run
-}
-
-const simulate = (
+const simulate = async (
   spiceString: string,
-): Promise<{ simulationResultCircuitJson: CircuitJson }> =>
-  enqueueSimulation(async () => {
+): Promise<{ simulationResultCircuitJson: CircuitJson }> => {
+  return enqueueSimulation(async () => {
     const simulation = await getSimulation()
     const simulationSpiceString = rewritePspiceCompatibilitySyntax(spiceString)
     simulation.setNetList(simulationSpiceString)
@@ -64,6 +55,7 @@ const simulate = (
       ) as CircuitJson,
     }
   })
+}
 
 export const createNgspiceSpiceEngine = async (): Promise<SpiceEngine> => {
   return {

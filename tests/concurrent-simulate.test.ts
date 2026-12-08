@@ -1,7 +1,15 @@
 import { describe, expect, test } from "bun:test"
 import { createNgspiceSpiceEngine } from "../lib"
 
-const dividerOpNetlist = (vin: number, r1Ohms: number, r2Ohms: number) => `
+const dividerOpNetlist = ({
+  vin,
+  r1Ohms,
+  r2Ohms,
+}: {
+  vin: number
+  r1Ohms: number
+  r2Ohms: number
+}) => `
 V1 in 0 DC ${vin}
 R1 in out ${r1Ohms}
 R2 out 0 ${r2Ohms}
@@ -20,9 +28,15 @@ describe("concurrent ngspice simulations", () => {
       ])
 
       const [resA, resB, resC] = await Promise.all([
-        engineA.simulate(dividerOpNetlist(10, 1000, 1000)),
-        engineB.simulate(dividerOpNetlist(3.3, 1000, 3000)),
-        engineA.simulate(dividerOpNetlist(12, 2000, 1000)),
+        engineA.simulate(
+          dividerOpNetlist({ vin: 10, r1Ohms: 1000, r2Ohms: 1000 }),
+        ),
+        engineB.simulate(
+          dividerOpNetlist({ vin: 3.3, r1Ohms: 1000, r2Ohms: 3000 }),
+        ),
+        engineA.simulate(
+          dividerOpNetlist({ vin: 12, r1Ohms: 2000, r2Ohms: 1000 }),
+        ),
       ])
 
       expect(resA.simulationResultCircuitJson).toHaveLength(1)
@@ -65,7 +79,9 @@ X1 in out NONEXISTENT_SUBCKT
 
       const results = await Promise.allSettled([
         engine.simulate(invalidNetlist),
-        engine.simulate(dividerOpNetlist(6, 1000, 2000)),
+        engine.simulate(
+          dividerOpNetlist({ vin: 6, r1Ohms: 1000, r2Ohms: 2000 }),
+        ),
       ])
 
       expect(results[0]?.status).toBe("rejected")
