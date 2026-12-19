@@ -6,6 +6,9 @@ const getCurrentSources = (node: SpiceNode): CurrentSource[] =>
     return getCurrentSources(child)
   })
 
+const escapeRegExp = (value: string): string =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+
 export const rewritePspiceCurrentSourceUnits = (
   spiceString: string,
 ): string => {
@@ -26,8 +29,13 @@ export const rewritePspiceCurrentSourceUnits = (
 
     // PSpice's explicit ampere unit must not become ngspice's atto prefix.
     source.dc!.raw = current.slice(0, -3)
-    rewrittenSource = rewrittenSource.replace(source.originalSource, () =>
-      source.toSource({ format: "pretty" }),
+    const cardPattern = new RegExp(
+      `(^|\\r?\\n)([ \\t]*)${escapeRegExp(source.originalSource)}(?=[ \\t]*(?:\\r?\\n|$))`,
+    )
+    rewrittenSource = rewrittenSource.replace(
+      cardPattern,
+      (_match, lineBreak: string, indent: string) =>
+        `${lineBreak}${indent}${source.toSource({ format: "pretty" })}`,
     )
   }
 

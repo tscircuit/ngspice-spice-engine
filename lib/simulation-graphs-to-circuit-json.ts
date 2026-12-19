@@ -42,9 +42,11 @@ export const simulationGraphsToCircuitJson = (
           name: graph.netName,
           voltage_levels: graph.voltage,
           timestamps_ms: graph.time.map((timePoint) => timePoint * 1000),
-          start_time_ms: (tranParams?.tstart ?? 0) * 1000,
+          start_time_ms: (tranParams?.tstart ?? graph.time[0] ?? 0) * 1000,
           time_per_step: (tranParams?.tstep ?? 0) * 1000,
-          end_time_ms: (tranParams?.tstop ?? 0) * 1000,
+          end_time_ms:
+            (tranParams?.tstop ?? graph.time[graph.time.length - 1] ?? 0) *
+            1000,
           source_probe_id: graph.probeMetadata?.simulation_voltage_probe_id,
           source_probe_name: graph.probeMetadata?.name,
           source_node_name: graph.probeMetadata?.source_node_name,
@@ -64,9 +66,10 @@ export const simulationGraphsToCircuitJson = (
         name: graph.currentName,
         current_levels: graph.current,
         timestamps_ms: graph.time.map((timePoint) => timePoint * 1000),
-        start_time_ms: (tranParams?.tstart ?? 0) * 1000,
+        start_time_ms: (tranParams?.tstart ?? graph.time[0] ?? 0) * 1000,
         time_per_step: (tranParams?.tstep ?? 0) * 1000,
-        end_time_ms: (tranParams?.tstop ?? 0) * 1000,
+        end_time_ms:
+          (tranParams?.tstop ?? graph.time[graph.time.length - 1] ?? 0) * 1000,
         source_probe_id: graph.probeMetadata?.simulation_current_probe_id,
         source_probe_name: graph.probeMetadata?.name,
         source_component_id: graph.probeMetadata?.source_component_id,
